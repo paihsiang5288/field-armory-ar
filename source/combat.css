@@ -643,3 +643,9 @@ body.fa-scoped .aim-reticle {
     top: 36%;
   }
 }
+
+.view-fps .simulated-room,
+.view-fps .camera-feed {
+  transition: none !important;
+  will-change: transform;
+}

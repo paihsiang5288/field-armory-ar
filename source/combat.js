@@ -324,7 +324,7 @@
     if (!cvs) return;
     S.W = window.innerWidth;
     S.H = window.innerHeight;
-    S.dpr = Math.min(2, window.devicePixelRatio || 1);
+    S.dpr = Math.min(1.5, window.devicePixelRatio || 1);
     cvs.width = Math.round(S.W * S.dpr);
     cvs.height = Math.round(S.H * S.dpr);
     S.fpx = Math.max(S.W, S.H) / 2 / Math.tan(rad(31));
@@ -858,13 +858,18 @@
     // 鏡頭眼
     const eyeR = r * 0.24 * (1 + charging * 0.25);
     const eyeC = charging ? `rgba(255,${Math.round(90 - charging * 60)},${Math.round(60 - charging * 40)},1)` : d.kind === "scout" ? "#8ff0d6" : "#ffcf6b";
-    c.shadowColor = eyeC;
-    c.shadowBlur = 8 + charging * 22 + (S.flash ? 6 : 0);
+    const glowR = eyeR * (2.2 + charging * 1.6);
+    const gl = c.createRadialGradient(0, 0, eyeR * 0.6, 0, 0, glowR);
+    gl.addColorStop(0, charging ? "rgba(255,70,50,.55)" : d.kind === "scout" ? "rgba(143,240,214,.4)" : "rgba(255,207,107,.4)");
+    gl.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = gl;
+    c.beginPath();
+    c.arc(0, 0, glowR, 0, TAU);
+    c.fill();
     c.fillStyle = eyeC;
     c.beginPath();
     c.arc(0, 0, eyeR, 0, TAU);
     c.fill();
-    c.shadowBlur = 0;
     c.fillStyle = "rgba(255,255,255,.85)";
     c.beginPath();
     c.arc(-eyeR * 0.3, -eyeR * 0.3, eyeR * 0.28, 0, TAU);
@@ -898,8 +903,6 @@
     ctx.translate(px, py);
     ctx.rotate(ang);
     ctx.fillStyle = charging ? "rgba(255,80,60,.95)" : "rgba(230,214,164,.85)";
-    ctx.shadowColor = ctx.fillStyle;
-    ctx.shadowBlur = charging ? 14 : 6;
     ctx.beginPath();
     ctx.moveTo(12, 0);
     ctx.lineTo(-7, -9);
@@ -1091,10 +1094,10 @@
       c.globalAlpha = 1 - k * k;
       c.font = `700 ${t.big ? 20 : 13}px ui-monospace, Menlo, monospace`;
       c.fillStyle = t.c;
-      c.shadowColor = "rgba(0,0,0,.7)";
-      c.shadowBlur = 6;
+      c.lineWidth = 3;
+      c.strokeStyle = "rgba(0,0,0,.6)";
+      c.strokeText(t.txt, t.x, t.y - k * 34);
       c.fillText(t.txt, t.x, t.y - k * 34);
-      c.shadowBlur = 0;
       c.globalAlpha = 1;
     }
 
@@ -1115,7 +1118,8 @@
     const hp = Math.round(S.hp);
     S.hpLag = S.hpLag == null ? hp : S.hpLag + (hp - S.hpLag) * 0.06;
     const key = [hp, Math.ceil(S.time), S.score, S.kills, S.grenades, S.round, S.phase].join("|");
-    el.hplag.style.width = `${clamp(S.hpLag, 0, 100)}%`;
+    const lagW = `${clamp(S.hpLag, 0, 100).toFixed(0)}%`;
+    if (el.hplag.style.width !== lagW) el.hplag.style.width = lagW;
     if (key === lastHud) return;
     lastHud = key;
     el.hpv.textContent = hp;
@@ -1154,12 +1158,16 @@
   }
 
   function applyVideoTransform(z, x, y) {
+    const FA = (window.__FA = window.__FA || {});
+    FA.vfx = { z, x, y };
+    if (cvs) cvs.style.transform = x || y ? `translate(${(x * 0.6).toFixed(1)}px,${(y * 0.6).toFixed(1)}px)` : "";
+    // 第一人稱畫面在跑時，由 3D 迴圈統一寫入背景位移，避免兩邊互搶造成抖動
+    if (performance.now() - (FA.fpsAt || 0) < 250) return;
     const v = document.querySelector("video.camera-feed");
     const room = document.querySelector(".simulated-room");
     const tf = z === 1 && !x && !y ? "" : `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${z.toFixed(3)})`;
     if (v) v.style.transform = tf;
     if (room) room.style.transform = tf;
-    if (cvs) cvs.style.transform = x || y ? `translate(${(x * 0.6).toFixed(1)}px,${(y * 0.6).toFixed(1)}px)` : "";
   }
 
   // ───────────────────────── 主迴圈 ─────────────────────────
@@ -1177,7 +1185,7 @@
 
     // 視角
     const tb = targetBasis();
-    const k = ori.has ? 0.55 : 0.4;
+    const k = 1 - Math.exp(-dt * (ori.has ? 30 : 22));
     S.basis = {
       F: norm(lerp3(S.basis.F, tb.F, k)),
       U: norm(lerp3(S.basis.U, tb.U, k)),

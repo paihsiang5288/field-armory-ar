@@ -4680,6 +4680,22 @@ const Pt = 56,
     landscape: { x: 0.36, y: 0.46, width: 0.58, yaw: 0.42, mx: 0.35, my: 0.35 },
     portrait: { x: 0.34, y: 0.2, width: 1.1, yaw: 0.34, mx: 0.35, my: 0.08 },
   };
+const faBgS = { els: [], at: 0, tf: "" };
+function faBg(FA) {
+  const now = performance.now();
+  (now - faBgS.at > 1e3 || !faBgS.els.length) &&
+    ((faBgS.at = now),
+    (faBgS.els = [
+      ...document.querySelectorAll(".camera-feed, .simulated-room"),
+    ]));
+  const v = FA.vfx || { z: 1, x: 0, y: 0 },
+    tf = `translate3d(${(-O.x * 14 + v.x).toFixed(1)}px,${(-O.y * 10 + v.y).toFixed(1)}px,0) scale(${(1.06 * v.z).toFixed(3)})`;
+  if (tf !== faBgS.tf) {
+    faBgS.tf = tf;
+    for (const el of faBgS.els) el.style.transform = tf;
+  }
+  FA.fpsAt = now;
+}
 function ha({ weapon: s, children: t }) {
   const a = f.useRef(null),
     { size: n } = Qe(),
@@ -4704,6 +4720,10 @@ function ha({ weapon: s, children: t }) {
       window.addEventListener("pointerup", y),
       window.addEventListener("pointercancel", y),
       () => {
+        ((faBgS.tf = ""),
+          document
+            .querySelectorAll(".camera-feed, .simulated-room")
+            .forEach((el) => (el.style.transform = "")));
         (l.removeEventListener("pointerdown", i),
           window.removeEventListener("pointermove", u),
           window.removeEventListener("pointerup", y),
@@ -4716,7 +4736,26 @@ function ha({ weapon: s, children: t }) {
       if (!u) return;
       const y = l.clock.elapsedTime,
         d = Math.min(1, i * 7);
-      ((O.x += (O.tx - O.x) * d), (O.y += (O.ty - O.y) * d));
+      const dt = Math.min(0.05, i);
+      if (O.cur && !r.current) {
+        const C = O.cur,
+          kb = 1 - Math.exp(-dt * 2.4);
+        O.bF || (O.bF = C.F.slice());
+        for (let q = 0; q < 3; q += 1) O.bF[q] += (C.F[q] - O.bF[q]) * kb;
+        const bl = Math.hypot(O.bF[0], O.bF[1], O.bF[2]) || 1;
+        for (let q = 0; q < 3; q += 1) O.bF[q] /= bl;
+        const fz =
+            O.bF[0] * C.F[0] + O.bF[1] * C.F[1] + O.bF[2] * C.F[2],
+          fx = O.bF[0] * C.R[0] + O.bF[1] * C.R[1] + O.bF[2] * C.R[2],
+          fy = O.bF[0] * C.U[0] + O.bF[1] * C.U[1] + O.bF[2] * C.U[2],
+          rg = 0.3;
+        ((O.tx = Math.tanh(-Math.atan2(fx, fz) / rg)),
+          (O.ty = Math.tanh(Math.atan2(fy, fz) / rg)));
+      }
+      ((O.vx = (O.vx || 0) + ((O.tx - O.x) * 90 - (O.vx || 0) * 15) * dt),
+        (O.vy = (O.vy || 0) + ((O.ty - O.y) * 90 - (O.vy || 0) * 15) * dt),
+        (O.x += O.vx * dt),
+        (O.y += O.vy * dt));
       const FA = window.__FA || {},
         aimT = FA.aim && !s.melee ? 1 : 0;
       O.aim = (O.aim || 0) + (aimT - (O.aim || 0)) * Math.min(1, i * 12);
@@ -4749,11 +4788,7 @@ function ha({ weapon: s, children: t }) {
           Math.PI / 2 + (p ? 0.75 : S.yaw * (1 - AM * 0.85)) - O.x * 0.12 * sw,
           (p ? 0.5 : 0.06 * (1 - AM)) + O.x * 0.06 * sw,
         ));
-      const F = document.querySelector(".app-shell");
-      F &&
-        (l.clock.elapsedTime * 30) % 2 < 1 &&
-        (F.style.setProperty("--sx", `${(-O.x * 14).toFixed(1)}px`),
-        F.style.setProperty("--sy", `${(-O.y * 10).toFixed(1)}px`));
+      faBg(FA);
     }));
   const o = s.fpsLength / s.viewLength;
   return e.jsx("group", {
@@ -4818,6 +4853,7 @@ function xa(s) {
 function ya() {
   throw new Error("WebGL unavailable");
 }
+const faXa = f.memo(xa);
 function Rt({
   weapon: s,
   bus: t,
@@ -4958,20 +4994,42 @@ function ba() {
   );
 }
 const O = { x: 0, y: 0, tx: 0, ty: 0, gyro: !1, base: null };
+function faBasis(al, be, ga) {
+  const D = Math.PI / 180,
+    a = al * D,
+    b = be * D,
+    g = ga * D,
+    ca = Math.cos(a),
+    sa = Math.sin(a),
+    cb = Math.cos(b),
+    sb = Math.sin(b),
+    cg = Math.cos(g),
+    sg = Math.sin(g),
+    M0 = [ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg],
+    M1 = [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg],
+    M2 = [-cb * sg, sb, cb * cg],
+    th =
+      ((Number(screen.orientation?.angle ?? window.orientation ?? 0) || 0) *
+        Math.PI) /
+      180,
+    mul = (v) => [
+      M0[0] * v[0] + M0[1] * v[1] + M0[2] * v[2],
+      M1[0] * v[0] + M1[1] * v[1] + M1[2] * v[2],
+      M2[0] * v[0] + M2[1] * v[1] + M2[2] * v[2],
+    ];
+  return {
+    F: mul([0, 0, -1]),
+    U: mul([Math.sin(th), Math.cos(th), 0]),
+    R: mul([Math.cos(th), -Math.sin(th), 0]),
+  };
+}
 function ja() {
   if (O.gyro) return;
   const s = () => {
     ((O.gyro = !0),
       window.addEventListener("deviceorientation", (t) => {
-        if (t.gamma == null || t.beta == null) return;
-        const a = window.innerWidth > window.innerHeight,
-          n = a ? t.beta : t.gamma,
-          r = a ? -t.gamma : t.beta;
-        (O.base || (O.base = { a: n, b: r }),
-          (O.base.a += (n - O.base.a) * 0.01),
-          (O.base.b += (r - O.base.b) * 0.01),
-          (O.tx = Math.max(-1, Math.min(1, (n - O.base.a) / 18))),
-          (O.ty = Math.max(-1, Math.min(1, (r - O.base.b) / 18))));
+        if (t.alpha == null || t.gamma == null || t.beta == null) return;
+        O.cur = faBasis(t.alpha, t.beta, t.gamma);
       }));
   };
   try {
@@ -5295,7 +5353,7 @@ function wa() {
       e.jsx(oa, { onStatus: o, onRetryReady: X }),
       e.jsx("div", {
         className: "scene-layer",
-        children: e.jsx(xa, { weapon: c, bus: m, portrait: s, view: k }),
+        children: e.jsx(faXa, { weapon: c, bus: m, portrait: s, view: k }),
       }),
       e.jsx("div", { className: "weapon-switch-sweep" }, P),
       e.jsx("div", { className: "vignette" }),

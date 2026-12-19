@@ -2259,7 +2259,11 @@ const Es = {
     "combat-knife": Cs,
   },
   Ts = "./",
-  Mt = { right: `${Ts}models/hands/right.glb` },
+  Mt = {
+    right:
+      (typeof window < "u" && window.__FA_HANDS_URL) ||
+      `${Ts}models/hands/right.glb`,
+  },
   wt = new Ke({
     color: "#d39a7a",
     roughness: 0.55,
@@ -2476,14 +2480,26 @@ new Ke({
 new le({ color: "#4d5140", roughness: 0.95, metalness: 0 });
 new le({ color: "#3d4033", roughness: 0.95, metalness: 0 });
 new B(0, 1, 0);
+class FaSafe extends dt.Component {
+  state = { f: !1 };
+  static getDerivedStateFromError() {
+    return { f: !0 };
+  }
+  componentDidCatch(t) {
+    console.warn("hands failed:", t);
+  }
+  render() {
+    return this.state.f ? null : this.props.children;
+  }
+}
 function Is({ hands: s }) {
   return s
-    ? e.jsx(f.Suspense, {
+    ? e.jsx(FaSafe, { children: e.jsx(f.Suspense, {
         fallback: null,
         children: s.map(({ mirror: t, ...a }, n) =>
           e.jsx(Et, { side: t ? "left" : "right", ...a }, n),
         ),
-      })
+      }) })
     : null;
 }
 const Gs = Object.freeze({ "combat-knife": "blackhawk", folder: "mercy" }),

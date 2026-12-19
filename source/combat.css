@@ -649,3 +649,41 @@ body.fa-scoped .aim-reticle {
   transition: none !important;
   will-change: transform;
 }
+
+/* 效能：在即時相機與 3D 畫面上方，iPhone 每一格都要重算毛玻璃模糊，非常吃效能，所以第一人稱與對戰時關閉 */
+.view-fps *,
+.view-fps *::before,
+.view-fps *::after,
+#fa-combat * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.view-fps .tool-rail {
+  background-image: linear-gradient(#192b37e6, #0d1922e0);
+}
+.view-fps .mini-btn,
+.view-fps .cycle-btn,
+.view-fps .camera-retry,
+.fac-btn,
+.fac-mid {
+  background-color: #0e1211c4;
+}
+.view-fps .bottom-panel {
+  background: linear-gradient(#0d100fa8, #0d100fd9);
+}
+.fac-panel {
+  background: #050706d9;
+}
+#fa-fps {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 4px);
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #000b;
+  color: #9ff0d4;
+  font: 600 11px/1.4 ui-monospace, Menlo, monospace;
+  pointer-events: none;
+}

@@ -1261,6 +1261,28 @@
     }
   }
 
+  // 網址加 ?fps 可以顯示每秒畫面數，方便檢查流暢度
+  if (/[?&]fps\b/.test(location.search)) {
+    const m = document.createElement("div");
+    m.id = "fa-fps";
+    const add = () => document.body.appendChild(m);
+    document.body ? add() : document.addEventListener("DOMContentLoaded", add);
+    let n = 0, t0 = performance.now(), worst = 0, prev = t0;
+    const tick = (t) => {
+      n++;
+      worst = Math.max(worst, t - prev);
+      prev = t;
+      if (t - t0 >= 1000) {
+        m.textContent = `${Math.round((n * 1000) / (t - t0))} FPS · 最慢 ${Math.round(worst)}ms`;
+        n = 0;
+        t0 = t;
+        worst = 0;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
   window.FA_COMBAT = {
     open,
     close,

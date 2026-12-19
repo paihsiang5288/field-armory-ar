@@ -4305,7 +4305,7 @@ const ve = 48,
       dpr: a,
       isIOS: n,
       level: o,
-      maxDpr: Math.min(a, o === "high" ? 2 : o === "mid" ? 1.6 : 1.2),
+      maxDpr: Math.min(a, o === "high" ? 1.75 : o === "mid" ? 1.5 : 1.15),
     };
   })();
 function Le() {
@@ -4373,7 +4373,7 @@ function oa({ onStatus: s, onRetryReady: t }) {
             facingMode: { ideal: "environment" },
             width: { ideal: 1280 },
             height: { ideal: 720 },
-            frameRate: { ideal: 30, max: 30 },
+            frameRate: { ideal: 60, max: 60 },
           },
         });
         if (y !== r.current) {
@@ -4689,10 +4689,16 @@ function faBg(FA) {
       ...document.querySelectorAll(".camera-feed, .simulated-room"),
     ]));
   const v = FA.vfx || { z: 1, x: 0, y: 0 },
-    tf = `translate3d(${(-O.x * 14 + v.x).toFixed(1)}px,${(-O.y * 10 + v.y).toFixed(1)}px,0) scale(${(1.06 * v.z).toFixed(3)})`;
+    camTf =
+      v.z === 1 && !v.x && !v.y
+        ? "none"
+        : `translate3d(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px,0) scale(${v.z.toFixed(3)})`,
+    roomTf = `translate3d(${(-O.x * 14 + v.x).toFixed(1)}px,${(-O.y * 10 + v.y).toFixed(1)}px,0) scale(${(1.06 * v.z).toFixed(3)})`,
+    tf = camTf + roomTf;
   if (tf !== faBgS.tf) {
     faBgS.tf = tf;
-    for (const el of faBgS.els) el.style.transform = tf;
+    for (const el of faBgS.els)
+      el.style.transform = el.tagName === "VIDEO" ? camTf : roomTf;
   }
   FA.fpsAt = now;
 }
@@ -4752,8 +4758,8 @@ function ha({ weapon: s, children: t }) {
         ((O.tx = Math.tanh(-Math.atan2(fx, fz) / rg)),
           (O.ty = Math.tanh(Math.atan2(fy, fz) / rg)));
       }
-      ((O.vx = (O.vx || 0) + ((O.tx - O.x) * 90 - (O.vx || 0) * 15) * dt),
-        (O.vy = (O.vy || 0) + ((O.ty - O.y) * 90 - (O.vy || 0) * 15) * dt),
+      ((O.vx = (O.vx || 0) + ((O.tx - O.x) * 160 - (O.vx || 0) * 24) * dt),
+        (O.vy = (O.vy || 0) + ((O.ty - O.y) * 160 - (O.vy || 0) * 24) * dt),
         (O.x += O.vx * dt),
         (O.y += O.vy * dt));
       const FA = window.__FA || {},
@@ -4779,14 +4785,14 @@ function ha({ weapon: s, children: t }) {
         AX = I + (D * 0.1 - I) * AM,
         AY = $ + (-w * (R ? 0.42 : 0.52) - $) * AM;
       (u.position.set(
-        AX - O.x * 0.09 * sw,
-        AY + G + O.y * 0.07 * sw,
+        AX - O.x * 0.045 * sw,
+        AY + G + O.y * 0.035 * sw,
         -c - Math.abs(O.x) * 0.03 * sw,
       ),
         u.rotation.set(
           (p ? 0.05 : 0.1 - AM * 0.06) + O.y * 0.1 * sw,
-          Math.PI / 2 + (p ? 0.75 : S.yaw * (1 - AM * 0.85)) - O.x * 0.12 * sw,
-          (p ? 0.5 : 0.06 * (1 - AM)) + O.x * 0.06 * sw,
+          Math.PI / 2 + (p ? 0.75 : S.yaw * (1 - AM * 0.85)) - O.x * 0.07 * sw,
+          (p ? 0.5 : 0.06 * (1 - AM)) + O.x * 0.04 * sw,
         ));
       faBg(FA);
     }));
@@ -4877,8 +4883,8 @@ function Rt({
     },
     children: [
       e.jsx(It, {
+        flipflops: 2,
         onDecline: () => y((d) => Math.max(1, d - 0.25)),
-        onIncline: () => y((d) => Math.min(Fe.maxDpr, d + 0.15)),
       }),
       r === "fps"
         ? e.jsx(pa, {})
